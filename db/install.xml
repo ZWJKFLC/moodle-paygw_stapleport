@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="payment/gateway/stapleport/db" VERSION="20261220" COMMENT="Collect">
+<TABLES>
+<TABLE NAME="paygw_stapleport" COMMENT="Collect invoices">
+<FIELDS>
+<FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+<FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true"/>
+<FIELD NAME="itemid" TYPE="int" LENGTH="10" NOTNULL="true"/>
+<FIELD NAME="channel" TYPE="char" LENGTH="32" NOTNULL="true"/>
+<FIELD NAME="payload" TYPE="text" NOTNULL="true"/>
+<FIELD NAME="state" TYPE="char" LENGTH="20" NOTNULL="true"/>
+</FIELDS>
+<KEYS>
+<KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+<KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+</KEYS>
+<INDEXES>
+<INDEX NAME="channel" UNIQUE="true" FIELDS="channel"/>
+<INDEX NAME="buyer" UNIQUE="false" FIELDS="userid,itemid"/>
+</INDEXES>
+</TABLE>
+</TABLES>
+</XMLDB>
