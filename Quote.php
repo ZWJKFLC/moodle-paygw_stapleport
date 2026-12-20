@@ -1,4 +1,9 @@
 <?php
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 declare(strict_types=1);
 

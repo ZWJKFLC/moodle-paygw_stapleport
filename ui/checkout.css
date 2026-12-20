@@ -1,3 +1,8 @@
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:auto;padding:0 26px 32px;max-width:980px;font:16px/1.55 system-ui,sans-serif;color:#142e30;background:#f4f6f3}

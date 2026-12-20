@@ -1,4 +1,9 @@
 <?php
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 $string['pluginname'] = 'Stapleport Collect';
 $string['gatewayname'] = 'Stapleport Collect';
 $string['gatewaydescription'] = 'Course enrolment with Collect. Test payments never grant access.';

@@ -22,3 +22,5 @@ The plugin stores learner and enrolment instance IDs, terms, quote, invoice and 
 From ui run `npm ci && npm test && npm run build`. The generated checkout.html is included. GPLv3 or later. See LICENSE, LICENSE-ISC and THIRD_PARTY.txt for bundled code.
 
 [GitHub Issues](https://github.com/ZWJKFLC/moodle-paygw_stapleport/issues) or [Discord](https://discord.gg/R2mCNM9GgT) via /ask. Redact personal details and credentials.
+
+Database validation used MariaDB 10.11. PostgreSQL has not been independently tested. No API key or paid subscription is required. Blockchain network fees may apply to live transfers.

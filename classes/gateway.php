@@ -1,4 +1,9 @@
 <?php
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 namespace paygw_stapleport;
 use core_payment\form\account_gateway;
 

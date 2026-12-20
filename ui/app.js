@@ -1,3 +1,8 @@
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 import QRCode from 'qrcode'
 import {getAddress} from 'ethers'
 import {assert,automatic,claim,explorer,isTest,request,send,validate,validHash} from './network.js'

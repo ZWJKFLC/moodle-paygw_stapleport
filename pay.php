@@ -1,4 +1,9 @@
 <?php
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 use core_payment\helper;
 use paygw_stapleport\Collect;
 use paygw_stapleport\Quote;
@@ -39,7 +44,7 @@ if (($_SERVER['HTTP_X_STAPLEPORT_STATUS'] ?? '') !== '1') {
 }
 header('Content-Type: application/json');
 \core\session\manager::write_close();
-function collectterms(int $item, int $uid): array {
+function paygw_stapleport_terms(int $item, int $uid): array {
     global $DB;
     $e = $DB->get_record('enrol', ['id'=>$item,'enrol'=>'fee','status'=>ENROL_INSTANCE_ENABLED], '*', MUST_EXIST);
     if (!enrol_is_enabled('fee') || !get_course($e->courseid)->visible || $e->cost <= 0 ||
@@ -57,7 +62,7 @@ function collectterms(int $item, int $uid): array {
     return [$wallet,$mode,number_format($cost,2,'.',''),$e->currency,(int)$e->customint1,(int)$e->courseid,
         (int)$e->roleid,(int)$e->enrolperiod,$uid,$item];
 }
-function collecteligible(int $item, int $uid, int $course): void {
+function paygw_stapleport_eligible(int $item, int $uid, int $course): void {
     global $DB;
     if ($DB->record_exists('user_enrolments',['userid'=>$uid,'enrolid'=>$item]) ||
             is_enrolled(context_course::instance($course), $uid)) {
@@ -70,7 +75,7 @@ try {
     if (!$lock) {
         throw new RuntimeException();
     }
-    $terms = collectterms($item, $uid);
+    $terms = paygw_stapleport_terms($item, $uid);
     [$wallet,$mode,$total,$currency,$account,$course] = $terms;
     $test = $mode === 'test';
     $collect = new Collect($test);
@@ -79,7 +84,7 @@ try {
     $row = reset($rows);
     $data = $row ? json_decode($row->payload,true,16,JSON_THROW_ON_ERROR) : [];
     if (!$row || $row->state === 'expired' || ($row->state === 'simulated' && $data['terms'] !== $terms)) {
-        collecteligible($item,$uid,$course);
+        paygw_stapleport_eligible($item,$uid,$course);
         $channel = bin2hex(random_bytes(16));
         $quote = Quote::fetch($currency,$total);
         $invoice = $collect->create($wallet,$channel,$quote['amount']);
@@ -93,13 +98,13 @@ try {
         throw new RuntimeException();
     }
     if (in_array($row->state,['pending','confirming'],true)) {
-        collecteligible($item,$uid,$course);
+        paygw_stapleport_eligible($item,$uid,$course);
         $state = $collect->check($i);
         $tx = $DB->start_delegated_transaction();
         try {
             if (!$test && $state === 'paid') {
-                collecteligible($item,$uid,$course);
-                if (collectterms($item,$uid) !== $terms) {
+                paygw_stapleport_eligible($item,$uid,$course);
+                if (paygw_stapleport_terms($item,$uid) !== $terms) {
                     throw new RuntimeException();
                 }
                 $pid = helper::save_payment($account,'enrol_fee','fee',$item,$uid,(float)$total,$currency,'stapleport');

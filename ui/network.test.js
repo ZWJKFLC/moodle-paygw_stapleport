@@ -1,3 +1,8 @@
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ZeroAddress, parseUnits } from 'ethers'

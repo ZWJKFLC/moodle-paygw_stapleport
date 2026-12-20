@@ -1,3 +1,8 @@
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 import { Interface, ZeroAddress, SigningKey, Transaction, computeAddress, getAddress, parseUnits, randomBytes, toQuantity } from 'ethers'
 
 const endpoint = 'https://rpc-test.stapleport.com'

@@ -1,3 +1,8 @@
+/**
+ * @package paygw_stapleport
+ * @copyright 2026 ZWJKFLC
+ * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 define(['core/config'], function(cfg) {
     return {
         process: function(component, area, item) {
