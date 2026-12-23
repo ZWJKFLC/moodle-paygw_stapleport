@@ -116,7 +116,7 @@ function curl_exec(object $handle): bool
                 'eth_chainId'=>'0x'.dechex($order['chain_id']),
                 'web3_sha3'=>$order['path'],
                 'eth_getBlockByNumber'=>['number'=>$params[0]==='finalized' ? $height : $params[0],
-                    'hash'=>'0x'.str_repeat('4', 64), 'timestamp'=>'0x'.dechex(time())],
+                    'hash'=>'0x'.str_repeat('4', 64), 'timestamp'=>'0x'.dechex(time()-($GLOBALS['blockLag'] ?? 0))],
                 'eth_getCode'=>'0x01',
                 'eth_call'=>match (substr($params[0]['data'], 0, 10)) {
                     '0xe51a9fea'=>$words('1'),

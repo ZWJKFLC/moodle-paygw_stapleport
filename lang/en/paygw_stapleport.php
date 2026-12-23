@@ -18,3 +18,7 @@ $string['privacy:state'] = 'Verification status';
 $string['privacy:invoice'] = 'Course and payment terms, quote and network proof';
 $string['privacy:amount'] = 'Quoted amount';
 $string['privacy:external'] = 'Collect receives the network, asset, address, amount and random channel.';
+$string['privacy:expiresat'] = 'Invoice deadline';
+$string['privacy:nextcheck'] = 'Next scheduled verification';
+$string['privacy:failures'] = 'Consecutive verification failures';
+$string['taskverify'] = 'Verify Stapleport course payments';

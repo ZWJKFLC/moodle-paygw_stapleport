@@ -307,7 +307,7 @@ final class Collect
         $received = $snap['received'];
         $late = max(time(), $snap['timestamp']) >= $terms['expires'];
         if ($status === 'expired' && !isset($order['live_received'])) {
-            self::ensure($late);
+            self::ensure($late && $snap['timestamp'] * 1000 >= $terms['expiry']);
             return $received === $baseline ? 'expired' : 'review';
         }
         $live = self::integer($order['live_received'] ?? null);
@@ -317,7 +317,11 @@ final class Collect
             }
         }
         if ($late || $status === 'expired') {
-            return $late && $received === $baseline && $live === $baseline ? 'expired' : 'review';
+            if ($late && $received === $baseline && $live === $baseline) {
+                self::ensure($snap['timestamp'] * 1000 >= $terms['expiry']);
+                return 'expired';
+            }
+            return 'review';
         }
         if ($live === $target && $received === $target) {
             self::ensure(hexdec($snap['block']) > hexdec($invoice['block']) && ($snap['timestamp'] + 15) * 1000 >= $invoice['created']);

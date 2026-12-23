@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="payment/gateway/stapleport/db" VERSION="20261220" COMMENT="Collect">
+<XMLDB PATH="payment/gateway/stapleport/db" VERSION="20261223" COMMENT="Collect">
 <TABLES>
 <TABLE NAME="paygw_stapleport" COMMENT="Collect invoices">
 <FIELDS>
@@ -9,6 +9,9 @@
 <FIELD NAME="channel" TYPE="char" LENGTH="32" NOTNULL="true"/>
 <FIELD NAME="payload" TYPE="text" NOTNULL="true"/>
 <FIELD NAME="state" TYPE="char" LENGTH="20" NOTNULL="true"/>
+<FIELD NAME="expiresat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+<FIELD NAME="nextcheck" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+<FIELD NAME="failures" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
 </FIELDS>
 <KEYS>
 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -17,6 +20,7 @@
 <INDEXES>
 <INDEX NAME="channel" UNIQUE="true" FIELDS="channel"/>
 <INDEX NAME="buyer" UNIQUE="false" FIELDS="userid,itemid"/>
+<INDEX NAME="scan" UNIQUE="false" FIELDS="state,nextcheck,expiresat"/>
 </INDEXES>
 </TABLE>
 </TABLES>

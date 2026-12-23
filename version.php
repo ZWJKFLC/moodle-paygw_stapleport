@@ -6,8 +6,8 @@
  */
 defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'paygw_stapleport';
-$plugin->version = 2026122300;
+$plugin->version = 2026122301;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.1.2';
+$plugin->release = '0.1.3';
 $plugin->dependencies = ['enrol_fee' => 2024100700];

@@ -32,17 +32,30 @@ function paygw_stapleport_terms(int $item, int $uid): array {
 }
 function paygw_stapleport_eligible(int $item, int $uid, int $course): void {
     global $DB;
-    if ($DB->record_exists('payments', ['component'=>'enrol_fee','paymentarea'=>'fee','itemid'=>$item,'userid'=>$uid]) ||
+    if (!$DB->record_exists('user',['id'=>$uid,'deleted'=>0,'confirmed'=>1,'suspended'=>0]) ||
+            $DB->record_exists('payments', ['component'=>'enrol_fee','paymentarea'=>'fee','itemid'=>$item,'userid'=>$uid]) ||
             $DB->record_exists('user_enrolments',['userid'=>$uid,'enrolid'=>$item]) ||
             is_enrolled(context_course::instance($course), $uid)) {
         throw new RuntimeException();
     }
 }
 
-function paygw_stapleport_status(int $item, int $uid, bool $start): array {
+function paygw_stapleport_nextcheck(string $state, int $expires, int $now): int {
+    if ($state === 'expired') {
+        foreach ([120,900,3600,86400] as $delay) {
+            if ($expires + $delay > $now) {
+                return $expires + $delay;
+            }
+        }
+        return -1;
+    }
+    return in_array($state,['pending','confirming'],true) ? $now + 45 : -1;
+}
+
+function paygw_stapleport_status(int $item, int $uid, bool $start, int $scanid = 0): array {
     global $DB;
     $table = 'paygw_stapleport';
-    $lock = \core\lock\lock_config::get_lock_factory($table)->get_lock('buyer'.$uid, 5);
+    $lock = \core\lock\lock_config::get_lock_factory($table)->get_lock('buyer'.$uid, $scanid ? 0 : 5);
     if (!$lock) {
         throw new RuntimeException();
     }
@@ -50,10 +63,28 @@ function paygw_stapleport_status(int $item, int $uid, bool $start): array {
         $where = ['userid'=>$uid,'itemid'=>$item];
         $rows = $DB->get_records($table,$where,'id DESC','*',0,1);
         $row = reset($rows);
+        if ($scanid) {
+            $start = false;
+            $latest = $row && (int)$row->id === $scanid;
+            $row = $latest ? $row : $DB->get_record($table,$where + ['id'=>$scanid]);
+            if (!$row || !in_array($row->state,['pending','confirming','expired'],true) ||
+                    $row->nextcheck < 0 || $row->nextcheck > time()) {
+                return [];
+            }
+            $row->failures = min(10,(int)$row->failures + 1);
+            $row->nextcheck = time() + min(600,45 * (1 << min(4,$row->failures-1)));
+            if ($row->expiresat > time() && $row->expiresat < time()+180) {
+                $row->nextcheck = time()+45;
+            }
+            $DB->update_record($table,(object)['id'=>$row->id,'nextcheck'=>$row->nextcheck,'failures'=>$row->failures]);
+        }
         $data = $row ? json_decode($row->payload,true,16,JSON_THROW_ON_ERROR) : [];
-        // Only a new course checkout can replace a verified empty expired invoice.
         if ($row && $row->state === 'simulated' && $start && $data['terms'] !== paygw_stapleport_terms($item,$uid)) {
             $row = false;
+        }
+        if (!$scanid && (!$row || !in_array($row->state,['paid','simulated','review'],true)) &&
+                $DB->record_exists($table,$where + ['state'=>'review'])) {
+            throw new RuntimeException();
         }
         do {
             if (!$row) {
@@ -68,6 +99,7 @@ function paygw_stapleport_status(int $item, int $uid, bool $start): array {
                 $invoice = (new Collect($mode === 'test'))->create($wallet,$channel,$quote['amount']);
                 $data = compact('terms','invoice','quote');
                 $row = (object)($where + ['channel'=>$channel,'state'=>empty($invoice['observed'])?'pending':'confirming',
+                    'expiresat'=>$invoice['expires'],'nextcheck'=>time()+45,'failures'=>0,
                     'payload'=>json_encode($data,JSON_THROW_ON_ERROR)]);
                 $row->id = $DB->insert_record($table,$row);
                 $start = false;
@@ -90,11 +122,16 @@ function paygw_stapleport_status(int $item, int $uid, bool $start): array {
                 throw new RuntimeException();
             }
             $expired = $row->state === 'expired';
-            if ($expired && !$start) {
+            if ($expired && !$start && !$scanid) {
                 break;
             }
-            // Persist evidence before any subsequent RPC, Moodle check or delivery can fail.
-            $observe = static function() use ($DB,$table,$row): void {
+            $archived = $scanid && !$latest;
+            $observe = static function() use ($DB,$table,$row,$expired,$archived): void {
+                if ($expired || $archived) {
+                    $DB->set_field($table,'state','review',['id'=>$row->id]);
+                    $row->state = 'review';
+                    return;
+                }
                 if ($row->state !== 'confirming') {
                     $DB->set_field($table,'state','confirming',['id'=>$row->id]);
                     $row->state = 'confirming';
@@ -108,15 +145,22 @@ function paygw_stapleport_status(int $item, int $uid, bool $start): array {
                     default => $state,
                 };
             }
-            if ($expired) {
-                if ($state === 'expired') {
-                    $row = false;
-                    continue;
-                }
+            if ($row->state === 'review' || ($archived && !$expired)) {
                 $state = 'review';
+            } else if ($expired && $state !== 'expired') {
+                $state = 'review';
+            } else if ($state === 'expired' && $start) {
+                $DB->update_record($table,(object)['id'=>$row->id,'state'=>'expired',
+                    'expiresat'=>$i['expires'],'nextcheck'=>paygw_stapleport_nextcheck('expired',$i['expires'],time()),
+                    'failures'=>0]);
+                $row = false;
+                continue;
             }
             $tx = $DB->start_delegated_transaction();
             try {
+                if (in_array($state,['paid','simulated'],true) && $DB->record_exists($table,$where + ['state'=>'review'])) {
+                    $state = 'review';
+                }
                 if (in_array($state,['pending','paid','simulated'],true)) {
                     paygw_stapleport_eligible($item,$uid,$course);
                     if (paygw_stapleport_terms($item,$uid) !== $terms) {
@@ -132,8 +176,11 @@ function paygw_stapleport_status(int $item, int $uid, bool $start): array {
                         throw new RuntimeException();
                     }
                 }
-                if ($state !== $row->state) {
+                if ($scanid || $state !== $row->state || empty($row->expiresat) || !empty($row->failures)) {
                     $row->state = $state;
+                    $row->expiresat = $i['expires'];
+                    $row->nextcheck = paygw_stapleport_nextcheck($state,$row->expiresat,time());
+                    $row->failures = 0;
                     $DB->update_record($table,$row);
                 }
                 $tx->allow_commit();
@@ -141,6 +188,9 @@ function paygw_stapleport_status(int $item, int $uid, bool $start): array {
                 $tx->rollback($e);
             }
         } while (!$row);
+        if ($scanid) {
+            return ['state'=>$row->state];
+        }
         return [
             'invoice'=>['id'=>$i['id'],'amount'=>$i['amount'],'address'=>$row->state === 'pending' ? $i['wallet'] : null,
                 'chainId'=>$i['chain'],'expiresAt'=>$i['expires']*1000,'symbol'=>$test?'USDSP':'USDT',

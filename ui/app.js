@@ -15,7 +15,7 @@ const t = (en,cn) => zh ? cn : en
 let a, account, busy=false, polling=false, submitted=false, state='loading', rate='', issue=''
 const id = new URLSearchParams(location.search).get('sp_order')
 const statusPath = location.search+'&status=1'
-let expectedAddress, qrImage, refreshed=0, generation=0, reserved=false
+let expectedAddress, qrImage, refreshed=0, generation=0
 const lock = ()=>'collect:sent:'+a.id
 function link(el,hash) {
   if (!validHash(hash)) return
@@ -57,10 +57,12 @@ function draw() {
   }
   put('state',labels[state])
   show('active',active)
-  show('auto',active && test && Number(a.amount)<100)
+  const canLock=typeof navigator.locks?.request==='function'
+  show('connect',canLock)
+  show('auto',canLock && active && test && Number(a.amount)<100)
   put('auto',t('Pay with free coins · no wallet','免钱包支付测试币'))
   put('connect',account?account.slice(0,6)+'…'+account.slice(-4):t('Connect wallet','连接钱包'))
-  show('send',Boolean(account))
+  show('send',canLock && Boolean(account))
   put('send',t('Switch & pay','切换网络并付款'))
   show('faucet',test && !!a?.address && state==='pending' && !submitted)
   put('faucetLabel',t('Get free coins for a wallet','输入钱包地址领取测试币'))
@@ -78,7 +80,8 @@ function draw() {
   put('badge',paid?'✓':'!')
   put('result',labels[state])
   put('detail',test?t('No fulfillment. Test coins have no monetary value.','未触发发货，测试币没有实际价值。'):paid?t('Course enrolment confirmed.','已完成课程报名。'):t('Contact course support before taking any further action.','请先联系课程客服核对。'))
-  put('message',issue)
+  put('message',issue || (active && !canLock?t('Wallet sending requires a browser with Web Locks. Use only one tab.',
+    '浏览器不支持跨页互斥，无法直接唤起钱包。请只使用一个付款页面。'):''))
   for (const b of document.querySelectorAll('button:not(#language)')) b.disabled=busy || state==='loading'
   remaining()
 }
@@ -125,28 +128,41 @@ async function preflight() {
   state=await check()
   assert(ticket===generation && !document.hidden && state==='pending' && Date.now()+15000<a.expiresAt && !localStorage.getItem(lock()))
 }
-async function protect() {
-  const reserve=async()=>{
+async function protect(verify,submit) {
+  assert(navigator.locks && typeof navigator.locks.request==='function')
+  const key=lock()
+  const ticket=generation
+  return navigator.locks.request(key,{ifAvailable:true},async held=>{
+    assert(held)
     await preflight()
-    localStorage.setItem(lock(),'waiting')
-    submitted=reserved=true
-    draw()
-  }
-  if (navigator.locks) await navigator.locks.request(lock(),reserve)
-  else await reserve()
+    await verify()
+    assert(ticket===generation && !document.hidden && !localStorage.getItem(key) && !submitted &&
+      state==='pending' && Date.now()-refreshed<10000 && Date.now()+15000<a.expiresAt)
+    const waiting='waiting:'+crypto.randomUUID()
+    localStorage.setItem(key,waiting)
+    submitted=true
+    try {
+      return await submit()
+    } catch (error) {
+      if (error?.code===4001 && localStorage.getItem(key)===waiting) {
+        localStorage.removeItem(key)
+        submitted=false
+      }
+      throw error
+    }
+  })
 }
 function action(id,fn) {
   $(id).onclick=async()=>{
     if (busy || document.hidden || !a?.address || state!=='pending' || submitted) return
-    reserved=false
     busy=true
     issue=t('Working…','处理中…')
     draw()
     try { await fn(); issue='' }
     catch(e) {
-      if (e.code===4001 && id==='send' && reserved && localStorage.getItem(lock())==='waiting') {
-        localStorage.removeItem(lock())
-        submitted=false
+      if ((id==='send' || id==='auto') && !submitted && state==='pending') {
+        state='unavailable'
+        try { state=await check() } catch {}
       }
       issue=submitted?t('Check the transaction before retrying.','请先核对交易，勿重复支付。'):
         id==='connect'?t('Open in an EVM wallet browser and approve connection.','请使用支持 EVM 的钱包浏览器并授权连接。'):

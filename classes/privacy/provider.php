@@ -18,7 +18,8 @@ class provider implements \core_privacy\local\metadata\provider,
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table('paygw_stapleport', [
             'userid'=>'privacy:buyer','itemid'=>'privacy:fee','channel'=>'privacy:channel',
-            'state'=>'privacy:state','payload'=>'privacy:invoice'
+            'state'=>'privacy:state','payload'=>'privacy:invoice',
+            'expiresat'=>'privacy:expiresat','nextcheck'=>'privacy:nextcheck','failures'=>'privacy:failures'
         ],'privacy:metadata');
         $collection->add_external_location_link('collect', [
             'channel'=>'privacy:channel','amount'=>'privacy:amount','treasury'=>'treasury'

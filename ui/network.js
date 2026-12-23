@@ -66,9 +66,8 @@ export async function automatic(a, protect) {
   assert(BigInt(await rpc('eth_estimateGas',{from,to:a.address,value:toQuantity(value)})) <= gasLimit)
   const tx = Transaction.from({type:0,chainId:78756,nonce:0,to:a.address,value,gasLimit,gasPrice})
   tx.signature = key.sign(tx.unsignedHash)
-  await chain()
-  await protect()
-  const sent = await rpc('eth_sendRawTransaction',tx.serialized)
+  const raw = tx.serialized
+  const sent = await protect(chain,()=>rpc('eth_sendRawTransaction',raw))
   assert(sent === tx.hash)
   return sent
 }
@@ -92,10 +91,10 @@ export async function send(a, wallet, from, protect) {
   const tx = test ? {from,to:a.address,value:toQuantity(value)} :
     {from,to:bscToken,value:'0x0',data:contracts.encodeFunctionData('transfer',[a.address,value])}
   assert(getAddress((await call('eth_accounts'))[0]) === from)
-  await protect()
-  assert(getAddress((await call('eth_accounts'))[0]) === from)
-  assert(await call('eth_chainId') === chainId)
-  const hash = await call('eth_sendTransaction',[tx])
+  const hash = await protect(async()=>{
+    assert(getAddress((await call('eth_accounts'))[0]) === from)
+    assert(await call('eth_chainId') === chainId)
+  },()=>call('eth_sendTransaction',[tx]))
   assert(validHash(hash))
   return hash
 }
