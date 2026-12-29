@@ -37,6 +37,6 @@ The plugin stores learner and enrolment instance IDs, terms, quote, invoice and 
 
 Use the matching GitHub source tag for development tests. Run `php tests/checkout.php` with PHP cURL enabled. This uses Moodle, Collect and RPC test doubles. From `ui` run `npm ci && npm test && npm run build`. The generated checkout.html is included. To check the packaged page offline, install `playwright-core` locally and run `BROWSER_BIN=/path/to/chrome node tests/browser.cjs` from the plugin root. GPLv3 or later. See LICENSE, LICENSE-ISC and THIRD_PARTY.txt for bundled code.
 
-[GitHub Issues](https://github.com/ZWJKFLC/moodle-paygw_stapleport/issues) or [Discord](https://discord.gg/R2mCNM9GgT) via /ask. Redact personal details and credentials.
+[Email agent@stapleport.com](mailto:agent@stapleport.com) for setup help. You can also report bugs in [GitHub Issues](https://github.com/ZWJKFLC/moodle-paygw_stapleport/issues) or use `/ask` on [Discord](https://discord.gg/R2mCNM9GgT). Redact personal details and credentials.
 
 Database validation used MariaDB 10.11. PostgreSQL has not been independently tested. No API key or paid subscription is required. Blockchain network fees may apply to live transfers.
